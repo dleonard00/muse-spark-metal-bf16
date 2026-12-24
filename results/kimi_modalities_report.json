@@ -1,0 +1,69 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "results": [
+    {
+      "name": "GET /health",
+      "status": "PASS",
+      "detail": "http=200 {'status': 'ok', 'ready': True, 'model': 'Kimi-K3.1-Pro', 'precision': 'mxfp4_bf16', 'world_size': 2, 'rdma_rails': ['rdma_en2', 'rdma_en13', 'rdma_en3', 'rdma_en4']} (1.0 ms)"
+    },
+    {
+      "name": "GET /v1/models",
+      "status": "PASS",
+      "detail": "ids=['Kimi-K3.1-Pro', 'moonshotai/Kimi-K3.1-Pro', 'kimi-k3.1-pro'] modalities=['text', 'image'] (0.4 ms)"
+    },
+    {
+      "name": "GET /v1/cluster/telemetry",
+      "status": "PASS",
+      "detail": "http=200 world_size=2 precision=mxfp4_bf16 rails=['rdma_en2', 'rdma_en13', 'rdma_en3', 'rdma_en4'] (1.1 ms)"
+    },
+    {
+      "name": "Text greedy arithmetic",
+      "status": "PASS",
+      "detail": "content='391' usage={'prompt_tokens': 103, 'completion_tokens': 36, 'total_tokens': 139, 'prompt_tokens_details': {'cached_tokens': 0}} (30383 ms)"
+    },
+    {
+      "name": "Text reasoning_effort=high",
+      "status": "PASS",
+      "detail": "coh=coherent content_len=547 reasoning_len=2718 (344892 ms)"
+    },
+    {
+      "name": "Text SSE streaming",
+      "status": "PASS",
+      "detail": "chunks=129 done=True coh=coherent content='The three primary colors are red, blue, and yellow.' (81372 ms)"
+    },
+    {
+      "name": "Tool calling (<atem:function_calls>)",
+      "status": "PASS",
+      "detail": "finish=tool_calls tool_calls=[{'id': 'call_1', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{\"city\":\"Tokyo\"}'}}] (68024 ms)"
+    },
+    {
+      "name": "Image (face.jpeg)",
+      "status": "PASS",
+      "detail": "prompt_tok=16598 coh=coherent content='A young woman with long dark hair and a black top smiles softly at the camera, resting her hand near her chin.' (247263 ms)"
+    },
+    {
+      "name": "Audio unsupported modality guard (HTTP 400)",
+      "status": "PASS",
+      "detail": "http=400 error={'message': 'Unsupported input modality for Kimi-K3.1-Pro; supported modalities are text and image', 'type': 'invalid_request_error'} (3.3 ms)"
+    },
+    {
+      "name": "Video unsupported modality guard (HTTP 400)",
+      "status": "PASS",
+      "detail": "http=400 error={'message': 'Unsupported input modality for Kimi-K3.1-Pro; supported modalities are text and image', 'type': 'invalid_request_error'} (0.4 ms)"
+    },
+    {
+      "name": "POST /v1/responses (text)",
+      "status": "PASS",
+      "detail": "http=200 status=completed output_text='391' (27169 ms)"
+    },
+    {
+      "name": "POST /v1/responses (SSE)",
+      "status": "PASS",
+      "detail": "events=140 output_text='The three primary colors are red, blue, and yellow.'"
+    }
+  ]
+}

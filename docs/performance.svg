@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="500" viewBox="0 0 860 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="muse-spark-metal-bf16 — Performance at a Glance Performance Comparison">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#131a24"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="baseGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#14532d"/>
+      <stop offset="100%" stop-color="#164e63"/>
+    </linearGradient>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .title { font-size: 19px; font-weight: 700; fill: #f8fafc; }
+      .subtitle { font-size: 12.5px; font-weight: 400; fill: #94a3b8; }
+      .legend { font-size: 11.5px; font-weight: 600; fill: #cbd5e1; }
+      .row-label { font-size: 13px; font-weight: 600; fill: #f1f5f9; }
+      .row-sub { font-size: 11px; font-weight: 400; fill: #94a3b8; }
+      .val-base { font-size: 11.5px; font-weight: 500; fill: #94a3b8; }
+      .val-curr { font-size: 12px; font-weight: 700; fill: #f8fafc; }
+      .badge-txt { font-size: 11.5px; font-weight: 700; fill: #6ee7b7; text-anchor: middle; }
+      .stat-lbl { font-size: 10px; font-weight: 600; fill: #94a3b8; letter-spacing: 0.4px; }
+      .stat-val { font-size: 13.5px; font-weight: 700; fill: #f8fafc; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="859" height="499" rx="14" fill="url(#bgGrad)" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="28" y="36" class="font title">muse-spark-metal-bf16 — Performance at a Glance</text>
+  <text x="28" y="56" class="font subtitle">Unquantized 1.644 TB Muse-Spark-Open-816B-A42B (BF16) on Dual 512 GB Apple M5 Ultra Mac Studios</text>
+
+  <!-- Legend -->
+  <rect x="28" y="72" width="12" height="12" rx="3" fill="url(#baseGrad)"/>
+  <text x="46" y="82" class="font legend">Initial 3-Tier Baseline</text>
+  <rect x="238" y="72" width="12" height="12" rx="3" fill="url(#accentGrad)"/>
+  <text x="256" y="82" class="font legend">muse-spark-metal-bf16</text>
+  <line x1="28" y1="100" x2="832" y2="100" stroke="#1e293b" stroke-width="1"/>
+  <text x="28" y="134" class="font row-label">Single-User Speed</text>
+  <text x="28" y="152" class="font row-sub">Deterministic median</text>
+  <rect x="256" y="119" width="328" height="15" rx="4" fill="#1e293b"/>
+  <rect x="256" y="142" width="328" height="18" rx="4" fill="#1e293b"/>
+  <rect x="256" y="119" width="66.5" height="15" rx="4" fill="url(#baseGrad)"/>
+  <text x="598" y="131" class="font val-base">2.32 tokens/s</text>
+  <rect x="256" y="142" width="328.0" height="18" rx="4" fill="url(#accentGrad)"/>
+  <text x="598" y="155" class="font val-curr">11.4 tokens/s</text>
+  <rect x="724" y="126" width="110" height="28" rx="14" fill="url(#badgeGrad)" stroke="#10b981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="779.0" y="144" class="font badge-txt">4.9x faster</text>
+  <rect x="16" y="180" width="828" height="70" rx="8" fill="#161f2e" fill-opacity="0.55"/>
+  <text x="28" y="208" class="font row-label">Single-User Peak</text>
+  <text x="28" y="226" class="font row-sub">Deterministic peak burst</text>
+  <rect x="256" y="193" width="328" height="15" rx="4" fill="#1e293b"/>
+  <rect x="256" y="216" width="328" height="18" rx="4" fill="#1e293b"/>
+  <rect x="256" y="193" width="50.0" height="15" rx="4" fill="url(#baseGrad)"/>
+  <text x="598" y="205" class="font val-base">2.32 tokens/s</text>
+  <rect x="256" y="216" width="328.0" height="18" rx="4" fill="url(#accentGrad)"/>
+  <text x="598" y="229" class="font val-curr">15.2 tokens/s</text>
+  <rect x="724" y="200" width="110" height="28" rx="14" fill="url(#badgeGrad)" stroke="#10b981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="779.0" y="218" class="font badge-txt">6.6x faster</text>
+  <text x="28" y="282" class="font row-label">4K Prompt Reading</text>
+  <text x="28" y="300" class="font row-sub">Cold 4.7K-token prompt</text>
+  <rect x="256" y="267" width="328" height="15" rx="4" fill="#1e293b"/>
+  <rect x="256" y="290" width="328" height="18" rx="4" fill="#1e293b"/>
+  <rect x="256" y="267" width="41.4" height="15" rx="4" fill="url(#baseGrad)"/>
+  <text x="598" y="279" class="font val-base">46.7 tokens/s</text>
+  <rect x="256" y="290" width="328.0" height="18" rx="4" fill="url(#accentGrad)"/>
+  <text x="598" y="303" class="font val-curr">369.8 tokens/s</text>
+  <rect x="724" y="274" width="110" height="28" rx="14" fill="url(#badgeGrad)" stroke="#10b981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="779.0" y="292" class="font badge-txt">7.9x faster</text>
+  <rect x="16" y="328" width="828" height="70" rx="8" fill="#161f2e" fill-opacity="0.55"/>
+  <text x="28" y="356" class="font row-label">16K Prompt Reading</text>
+  <text x="28" y="374" class="font row-sub">Cold 17.8K-token prompt</text>
+  <rect x="256" y="341" width="328" height="15" rx="4" fill="#1e293b"/>
+  <rect x="256" y="364" width="328" height="18" rx="4" fill="#1e293b"/>
+  <rect x="256" y="341" width="25.0" height="15" rx="4" fill="url(#baseGrad)"/>
+  <text x="598" y="353" class="font val-base">46.7 tokens/s</text>
+  <rect x="256" y="364" width="328.0" height="18" rx="4" fill="url(#accentGrad)"/>
+  <text x="598" y="377" class="font val-curr">613.3 tokens/s</text>
+  <rect x="724" y="348" width="110" height="28" rx="14" fill="url(#badgeGrad)" stroke="#10b981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="779.0" y="366" class="font badge-txt">13.1x faster</text>
+  <line x1="28" y1="412" x2="832" y2="412" stroke="#1e293b" stroke-width="1"/>
+  <rect x="28.0" y="426" width="192.0" height="52" rx="8" fill="#161f2e" stroke="#263244" stroke-width="1"/>
+  <text x="40.0" y="446" class="font stat-lbl">CODE EDITING</text>
+  <text x="40.0" y="466" class="font stat-val">22.7 tokens/s</text>
+  <rect x="232.0" y="426" width="192.0" height="52" rx="8" fill="#161f2e" stroke="#263244" stroke-width="1"/>
+  <text x="244.0" y="446" class="font stat-lbl">16-USER PEAK</text>
+  <text x="244.0" y="466" class="font stat-val">23.8 tokens/s</text>
+  <rect x="436.0" y="426" width="192.0" height="52" rx="8" fill="#161f2e" stroke="#263244" stroke-width="1"/>
+  <text x="448.0" y="446" class="font stat-lbl">MEMORY PER STUDIO</text>
+  <text x="448.0" y="466" class="font stat-val">419.8 GiB</text>
+  <rect x="640.0" y="426" width="192.0" height="52" rx="8" fill="#161f2e" stroke="#263244" stroke-width="1"/>
+  <text x="652.0" y="446" class="font stat-lbl">OUTPUT QUALITY</text>
+  <text x="652.0" y="466" class="font stat-val">100% Exact BF16</text>
+</svg>

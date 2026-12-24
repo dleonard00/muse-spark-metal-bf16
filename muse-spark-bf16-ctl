@@ -1,0 +1,865 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+BIN="${SCRIPT_DIR}/zig-out/bin/muse-spark-bf16"
+METALLIB="${SCRIPT_DIR}/zig-out/bin/muse_spark_bf16.metallib"
+LOG_DIR="${SCRIPT_DIR}/logs"
+PID_FILE="${LOG_DIR}/rank0.pid"
+RANK1_SSH_PID_FILE="${LOG_DIR}/rank1_ssh.pid"
+RANK0_LOG="${LOG_DIR}/rank0.log"
+RANK1_LOG="${LOG_DIR}/rank1.log"
+PORT_FILE="${LOG_DIR}/http_port"
+
+PEER_HOST="${PEER_HOST:-${MR_PEER_HOST:-mac-rank1}}"
+PEER_ROOT="${PEER_ROOT:-\$HOME/muse-spark-bf16}"
+PEER_BIN_DIR="${PEER_ROOT}/bin"
+PEER_LOG_DIR="${PEER_ROOT}/logs"
+PEER_BIN="${PEER_BIN_DIR}/muse-spark-bf16"
+
+DEFAULT_HTTP_PORT="${PORT:-8196}"
+DEFAULT_RDMA_PORT="${RDMA_PORT:-52670}"
+DEFAULT_DEV0="${RDMA_DEV0:-auto}"
+DEFAULT_DEV1="${RDMA_DEV1:-auto}"
+DEFAULT_MODEL_DIR="${MODEL_DIR:-}"
+DEFAULT_PEER_MODEL_DIR="${PEER_MODEL_DIR:-}"
+DEFAULT_DRAFT_DIR="${DRAFT_DIR:-}"
+DEFAULT_PEER_DRAFT_DIR="${PEER_DRAFT_DIR:-}"
+DEFAULT_ZIP11_CACHE_R0="${ZIP11_CACHE_R0:-}"
+DEFAULT_ZIP11_CACHE_R1="${ZIP11_CACHE_R1:-${PEER_ROOT}/cache/zip11_cold_rank1.bin}"
+
+# Bracketed first characters prevent pgrep/ssh shells from matching themselves.
+CONFLICT_PATTERNS=(
+  "[m]lx-serve"
+  "[m]lx_vlm"
+  "[m]use-spark-metal"
+  "[e]rgo-metal"
+  "[o]mlx"
+  "[l]lama-server"
+  "[v]llm"
+)
+SELF_SERVE_PATTERN="[m]use-spark-bf16 serve"
+
+log() {
+  printf '[muse-spark-bf16] %s\n' "$*"
+}
+
+err() {
+  printf '[muse-spark-bf16] ERROR: %s\n' "$*" >&2
+}
+
+ensure_dirs() {
+  mkdir -p "$LOG_DIR"
+}
+
+find_conflicts_local() {
+  local include_self="${1:-0}"
+  local found=""
+  local pats=("${CONFLICT_PATTERNS[@]}")
+  if [[ "$include_self" == "1" ]]; then
+    pats+=("$SELF_SERVE_PATTERN")
+  fi
+  local pat pids
+  for pat in "${pats[@]}"; do
+    pids="$(pgrep -f "$pat" 2>/dev/null || true)"
+    if [[ -n "$pids" ]]; then
+      while IFS= read -r pid; do
+        [[ -z "$pid" ]] && continue
+        [[ "$pid" == "$$" ]] && continue
+        local cmdline
+        cmdline="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+        found+=$'rank0\t'"$pid"$'\t'"$cmdline"$'\n'
+      done <<< "$pids"
+    fi
+  done
+  printf '%s' "$found"
+}
+
+find_conflicts_remote() {
+  local include_self="${1:-0}"
+  ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" bash -s -- "$include_self" "$PEER_HOST" <<'EOF' || true
+include_self="$1"
+peer_label="$2"
+pats=("[m]lx-serve" "[m]lx_vlm" "[m]use-spark-metal" "[e]rgo-metal" "[o]mlx" "[l]lama-server" "[v]llm")
+if [[ "$include_self" == "1" ]]; then
+  pats+=("[m]use-spark-bf16 serve")
+fi
+for pat in "${pats[@]}"; do
+  pids="$(pgrep -f "$pat" 2>/dev/null || true)"
+  if [[ -n "$pids" ]]; then
+    while IFS= read -r pid; do
+      [[ -z "$pid" ]] && continue
+      cmdline="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+      printf '%s\t%s\t%s\n' "$peer_label" "$pid" "$cmdline"
+    done <<< "$pids"
+  fi
+done
+EOF
+}
+
+stop_conflicts_on_host() {
+  local host="$1"
+  if [[ "$host" == "local" ]]; then
+    for pat in "${CONFLICT_PATTERNS[@]}" "$SELF_SERVE_PATTERN"; do
+      pkill -TERM -f "$pat" 2>/dev/null || true
+    done
+    sleep 2
+    for pat in "${CONFLICT_PATTERNS[@]}" "$SELF_SERVE_PATTERN"; do
+      pkill -KILL -f "$pat" 2>/dev/null || true
+    done
+  else
+    ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" bash -s <<'EOF' || true
+for pat in "[m]lx-serve" "[m]lx_vlm" "[m]use-spark-metal" "[e]rgo-metal" "[o]mlx" "[l]lama-server" "[v]llm" "[m]use-spark-bf16 serve"; do
+  pkill -TERM -f "$pat" 2>/dev/null || true
+done
+sleep 2
+for pat in "[m]lx-serve" "[m]lx_vlm" "[m]use-spark-metal" "[e]rgo-metal" "[o]mlx" "[l]lama-server" "[v]llm" "[m]use-spark-bf16 serve"; do
+  pkill -KILL -f "$pat" 2>/dev/null || true
+done
+EOF
+  fi
+}
+
+check_and_handle_conflicts() {
+  local stop_conflicts="$1"
+  if [[ "${SKIP_CONFLICT_CHECK:-0}" == "1" ]]; then
+    local self_l self_r
+    self_l="$(pgrep -f "$SELF_SERVE_PATTERN" 2>/dev/null || true)"
+    self_r="$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "pgrep -f '${SELF_SERVE_PATTERN}'" 2>/dev/null || true)"
+    if [[ -n "$self_l" || -n "$self_r" ]]; then
+      cmd_stop
+    fi
+    return 0
+  fi
+  local local_c remote_c
+  local_c="$(find_conflicts_local 1)"
+  remote_c="$(find_conflicts_remote 1)"
+  if [[ -n "$local_c" || -n "$remote_c" ]]; then
+    if [[ "$stop_conflicts" == "1" ]]; then
+      log "Stopping conflicting GPU/server processes on both Macs..."
+      [[ -n "$local_c" ]] && stop_conflicts_on_host "local"
+      [[ -n "$remote_c" ]] && stop_conflicts_on_host "remote"
+      sleep 1
+      local_c="$(find_conflicts_local 1)"
+      remote_c="$(find_conflicts_remote 1)"
+      if [[ -n "$local_c" || -n "$remote_c" ]]; then
+        err "Failed to clear conflicting processes:"
+        printf '%s\n%s\n' "$local_c" "$remote_c" >&2
+        exit 1
+      fi
+    else
+      err "Conflicting GPU/server processes detected (pass --stop-conflicts to stop them first):"
+      printf '%s\n%s\n' "$local_c" "$remote_c" >&2
+      exit 1
+    fi
+  fi
+}
+
+detect_rank0_ip() {
+  local dev0="${1:-$DEFAULT_DEV0}"
+  local ip=""
+  if [[ -x "$BIN" ]]; then
+    ip="$("$BIN" cluster --no-peer --json 2>/dev/null | python3 -c '
+import sys, json
+dev0 = sys.argv[1].split(",")[0].strip()
+d = json.load(sys.stdin)
+for dev in d.get("rdma_devices", []):
+    if dev.get("active") and dev.get("name") == dev0 and dev.get("ipv4"):
+        print(dev["ipv4"]); sys.exit(0)
+for dev in d.get("rdma_devices", []):
+    if dev.get("active") and dev.get("ipv4"):
+        print(dev["ipv4"]); sys.exit(0)
+for tb in d.get("tb5_interfaces", []):
+    if tb.get("ipv4"):
+        print(tb["ipv4"]); sys.exit(0)
+print(d.get("lan_ip", ""))
+' "$dev0" 2>/dev/null || true)"
+  fi
+  if [[ -z "$ip" || "$ip" == "0.0.0.0" ]]; then
+    ip="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+  fi
+  if [[ -z "$ip" ]]; then
+    err "Unable to determine Rank 0 IP for Rank 1 --peer connection (set RANK0_IP)."
+    exit 1
+  fi
+  printf '%s' "$ip"
+}
+
+resolve_peer_root() {
+  if [[ "$PEER_ROOT" == '$HOME/'* ]]; then
+    local remote_home
+    remote_home="$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" 'printf %s "$HOME"' 2>/dev/null || true)"
+    if [[ -n "$remote_home" ]]; then
+      PEER_ROOT="${remote_home}${PEER_ROOT#\$HOME}"
+      PEER_BIN_DIR="${PEER_ROOT}/bin"
+      PEER_LOG_DIR="${PEER_ROOT}/logs"
+      PEER_BIN="${PEER_BIN_DIR}/muse-spark-bf16"
+      if [[ "$DEFAULT_ZIP11_CACHE_R1" == '$HOME/'* ]]; then
+        DEFAULT_ZIP11_CACHE_R1="${remote_home}${DEFAULT_ZIP11_CACHE_R1#\$HOME}"
+      fi
+    fi
+  fi
+}
+
+cmd_build() {
+  log "Building muse-spark-bf16 (ReleaseFast)..."
+  zig build -Doptimize=ReleaseFast
+  log "Built $BIN and $METALLIB"
+}
+
+cmd_sync() {
+  if [[ ! -x "$BIN" || ! -f "$METALLIB" ]]; then
+    cmd_build
+  fi
+  resolve_peer_root
+  log "Syncing binaries (never touching model weights) to ${PEER_HOST}:${PEER_BIN_DIR}/..."
+  ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "mkdir -p '${PEER_BIN_DIR}' '${PEER_LOG_DIR}'"
+  scp -q -o BatchMode=yes "$BIN" "$METALLIB" "${PEER_HOST}:${PEER_BIN_DIR}/"
+  ssh -o BatchMode=yes "$PEER_HOST" "chmod +x '${PEER_BIN}'"
+  log "Sync complete."
+}
+
+cmd_cluster() {
+  if [[ ! -x "$BIN" ]]; then
+    cmd_build
+  fi
+  "$BIN" cluster "$@"
+  echo ""
+  "$BIN" inspect-model "$@"
+}
+
+cmd_start() {
+  local stop_conflicts=0
+  local foreground=0
+  local http_port="$DEFAULT_HTTP_PORT"
+  local rdma_port="$DEFAULT_RDMA_PORT"
+  local dev0="$DEFAULT_DEV0"
+  local dev1="$DEFAULT_DEV1"
+  local solo=0
+  local has_model=0
+  local has_draft=0
+  local has_zip11_cache=0
+  local zip11_cache_r1="$DEFAULT_ZIP11_CACHE_R1"
+  local rank0_extra=()
+  local rank1_extra=()
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --stop-conflicts)
+        stop_conflicts=1
+        shift
+        ;;
+      --foreground)
+        foreground=1
+        shift
+        ;;
+      --peer-host)
+        PEER_HOST="$2"
+        shift 2
+        ;;
+      --peer-root)
+        PEER_ROOT="$2"
+        PEER_BIN_DIR="${PEER_ROOT}/bin"
+        PEER_LOG_DIR="${PEER_ROOT}/logs"
+        PEER_BIN="${PEER_BIN_DIR}/muse-spark-bf16"
+        shift 2
+        ;;
+      --port)
+        http_port="$2"
+        rank0_extra+=("--port" "$2")
+        shift 2
+        ;;
+      --rdma-port)
+        rdma_port="$2"
+        shift 2
+        ;;
+      --dev0)
+        dev0="$2"
+        shift 2
+        ;;
+      --dev1)
+        dev1="$2"
+        shift 2
+        ;;
+      --rails)
+        dev0="$2"
+        dev1="auto"
+        shift 2
+        ;;
+      --solo)
+        solo=1
+        rank0_extra+=("--solo")
+        shift
+        ;;
+      --model)
+        has_model=1
+        rank0_extra+=("--model" "$2")
+        rank1_extra+=("--model" "${DEFAULT_PEER_MODEL_DIR:-$2}")
+        shift 2
+        ;;
+      --peer-model)
+        DEFAULT_PEER_MODEL_DIR="$2"
+        shift 2
+        ;;
+      --ctx|--max-ctx|--chunk|--prefill-chunk|--layers|--threads|--tier1-gib|--conveyor-slots|--safety-gib|--spec|--draft-k|--lookahead-topk|--adaptive-slot-thresh|--adaptive-cum-thresh|--tree-nodes|--tree-thresh)
+        rank0_extra+=("$1" "$2")
+        rank1_extra+=("$1" "$2")
+        shift 2
+        ;;
+      --expert-profile)
+        resolve_peer_root
+        rank0_extra+=("--expert-profile" "$2")
+        rank1_extra+=("--expert-profile" "${PEER_ROOT}/expert_profile.bin")
+        if [[ -f "$2" ]]; then
+          ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "mkdir -p '${PEER_ROOT}'" || true
+          scp -q -o BatchMode=yes "$2" "${PEER_HOST}:${PEER_ROOT}/expert_profile.bin" || true
+        fi
+        shift 2
+        ;;
+      --save-expert-profile)
+        rank0_extra+=("--save-expert-profile" "$2")
+        shift 2
+        ;;
+      --draft-dir)
+        has_draft=1
+        rank0_extra+=("--draft-dir" "$2")
+        rank1_extra+=("--draft-dir" "${DEFAULT_PEER_DRAFT_DIR:-$2}")
+        shift 2
+        ;;
+      --peer-draft-dir)
+        DEFAULT_PEER_DRAFT_DIR="$2"
+        shift 2
+        ;;
+      --no-prewarm|--zero-copy-swap|--lfu-admission|--prio-io|--overlap-moe|--grouped-moe-verify|--zip12|--zip11|--zip10|--zip12-dense|--offload-embed|--raw-conveyor|--fast-rdma|--adaptive-k|--bayes-pruner|--draft-q4|--spec-tree|--prompt-lookup)
+        rank0_extra+=("$1")
+        rank1_extra+=("$1")
+        shift
+        ;;
+      --zip11-cache)
+        has_zip11_cache=1
+        rank0_extra+=("--zip11-cache" "$2")
+        shift 2
+        ;;
+      --zip11-cache-r1)
+        zip11_cache_r1="$2"
+        shift 2
+        ;;
+      --host|--api-key|--max-queue)
+        rank0_extra+=("$1" "$2")
+        shift 2
+        ;;
+      *)
+        rank0_extra+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  if [[ "$has_model" -eq 0 && -n "$DEFAULT_MODEL_DIR" ]]; then
+    rank0_extra+=("--model" "$DEFAULT_MODEL_DIR")
+    rank1_extra+=("--model" "${DEFAULT_PEER_MODEL_DIR:-$DEFAULT_MODEL_DIR}")
+  fi
+  if [[ "$has_draft" -eq 0 && -n "$DEFAULT_DRAFT_DIR" ]]; then
+    rank0_extra+=("--draft-dir" "$DEFAULT_DRAFT_DIR")
+    rank1_extra+=("--draft-dir" "${DEFAULT_PEER_DRAFT_DIR:-$DEFAULT_DRAFT_DIR}")
+  fi
+  if [[ "$has_zip11_cache" -eq 0 && -n "$DEFAULT_ZIP11_CACHE_R0" ]]; then
+    has_zip11_cache=1
+    rank0_extra+=("--zip11-cache" "$DEFAULT_ZIP11_CACHE_R0")
+  fi
+
+  ensure_dirs
+  check_and_handle_conflicts "$stop_conflicts"
+
+  if [[ ! -x "$BIN" || ! -f "$METALLIB" ]]; then
+    cmd_build
+  fi
+
+  if [[ "$solo" -eq 0 ]]; then
+    cmd_sync
+    if [[ "$has_zip11_cache" -eq 1 && -n "$zip11_cache_r1" ]]; then
+      rank1_extra+=("--zip11-cache" "$zip11_cache_r1")
+    fi
+  fi
+
+  : > "$RANK0_LOG"
+  printf '%s\n' "$http_port" > "$PORT_FILE"
+
+  local r0_args=(
+    "serve"
+    "--rank" "0"
+    "--rdma-port" "$rdma_port"
+    "--dev0" "$dev0"
+    "--dev1" "$dev1"
+    "--port" "$http_port"
+  )
+  if [[ ${#rank0_extra[@]} -gt 0 ]]; then
+    r0_args+=("${rank0_extra[@]}")
+  fi
+
+  log "Launching Rank 0 on http://0.0.0.0:${http_port} (listening RDMA on :${rdma_port})..."
+  nohup "$BIN" "${r0_args[@]}" > "$RANK0_LOG" 2>&1 < /dev/null &
+  local r0_pid=$!
+  printf '%s\n' "$r0_pid" > "$PID_FILE"
+  nohup /usr/bin/caffeinate -is -w "$r0_pid" > /dev/null 2>&1 < /dev/null &
+
+  if [[ "$solo" -eq 0 ]]; then
+    log "Waiting for Rank 0 RDMA bootstrap port :${rdma_port} to enter LISTEN..."
+    local rdma_deadline=$(( $(date +%s) + 120 ))
+    local listening=0
+    while [[ $(date +%s) -lt $rdma_deadline ]]; do
+      if ! kill -0 "$r0_pid" 2>/dev/null; then
+        err "Rank 0 (pid ${r0_pid}) exited before opening RDMA port! Last log lines:"
+        tail -n 40 "$RANK0_LOG" >&2 || true
+        rm -f "$PID_FILE"
+        exit 1
+      fi
+      if lsof -nP -a -p "$r0_pid" -iTCP:"$rdma_port" -sTCP:LISTEN >/dev/null 2>&1; then
+        listening=1
+        break
+      fi
+      sleep 0.25
+    done
+    if [[ "$listening" -ne 1 ]]; then
+      err "Timed out waiting for Rank 0 to listen on RDMA port ${rdma_port}"
+      kill -TERM "$r0_pid" 2>/dev/null || true
+      rm -f "$PID_FILE"
+      exit 1
+    fi
+
+    local rank0_ip="${RANK0_IP:-${MR_RANK0_IP:-$(detect_rank0_ip "$dev0")}}"
+    log "Launching Rank 1 on ${PEER_HOST} (peer=${rank0_ip}, rdma_port=${rdma_port}, dev0=${dev0}, dev1=${dev1})..."
+    local r1_args=(
+      "serve"
+      "--rank" "1"
+      "--peer" "$rank0_ip"
+      "--rdma-port" "$rdma_port"
+      "--dev0" "$dev0"
+      "--dev1" "$dev1"
+    )
+    if [[ ${#rank1_extra[@]} -gt 0 ]]; then
+      r1_args+=("${rank1_extra[@]}")
+    fi
+    local quoted_r1=""
+    local arg
+    for arg in "${r1_args[@]}"; do
+      quoted_r1+=" $(printf '%q' "$arg")"
+    done
+    : > "$RANK1_LOG"
+    nohup ssh -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=15 -tt "$PEER_HOST" \
+      "/usr/bin/caffeinate -is '${PEER_BIN}'${quoted_r1}" > "$RANK1_LOG" 2>&1 < /dev/null &
+    echo $! > "$RANK1_SSH_PID_FILE"
+  fi
+
+  if [[ "$foreground" -eq 1 ]]; then
+    trap 'kill -TERM "$r0_pid" 2>/dev/null || true; wait "$r0_pid" 2>/dev/null || true' TERM INT
+    wait "$r0_pid"
+    return $?
+  fi
+
+  local r1_ssh_pid=""
+  if [[ "$solo" -eq 0 ]]; then
+    r1_ssh_pid="$(cat "$RANK1_SSH_PID_FILE" 2>/dev/null || true)"
+  fi
+
+  log "Waiting for http://127.0.0.1:${http_port}/health ready:true (up to 360s while weights load)..."
+  local deadline=$(( $(date +%s) + 360 ))
+  while [[ $(date +%s) -lt $deadline ]]; do
+    if ! kill -0 "$r0_pid" 2>/dev/null; then
+      err "Rank 0 (pid ${r0_pid}) exited prematurely! Last log lines:"
+      tail -n 40 "$RANK0_LOG" >&2 || true
+      if [[ "$solo" -eq 0 ]]; then
+        err "Rank 1 log tail:"
+        tail -n 30 "$RANK1_LOG" >&2 || true
+      fi
+      rm -f "$PID_FILE" "$RANK1_SSH_PID_FILE"
+      exit 1
+    fi
+    if [[ "$solo" -eq 0 && -n "$r1_ssh_pid" ]] && ! kill -0 "$r1_ssh_pid" 2>/dev/null; then
+      err "Rank 1 SSH session (pid ${r1_ssh_pid}) exited prematurely! Rank 1 log tail:"
+      tail -n 40 "$RANK1_LOG" >&2 || true
+      kill -TERM "$r0_pid" 2>/dev/null || true
+      rm -f "$PID_FILE" "$RANK1_SSH_PID_FILE"
+      exit 1
+    fi
+    local health_json
+    health_json="$(curl -sf --max-time 2 "http://127.0.0.1:${http_port}/health" 2>/dev/null || true)"
+    if [[ "$health_json" == *'"ready":true'* ]]; then
+      log "Server is READY on http://127.0.0.1:${http_port}"
+      printf '%s\n' "$health_json"
+      return 0
+    fi
+    sleep 2
+  done
+
+  err "Timed out waiting for /health ready:true after 360s. Check logs: $RANK0_LOG and $RANK1_LOG"
+  exit 1
+}
+
+cmd_stop() {
+  local wait_sec=60
+  log "Stopping muse-spark-bf16 cluster..."
+
+  local r0_pids=""
+  if [[ -f "$PID_FILE" ]]; then
+    local p
+    p="$(cat "$PID_FILE" 2>/dev/null || true)"
+    if [[ -n "$p" ]] && kill -0 "$p" 2>/dev/null; then
+      r0_pids="$p"
+    fi
+  fi
+  if [[ -z "$r0_pids" ]]; then
+    r0_pids="$(pgrep -f "$SELF_SERVE_PATTERN" 2>/dev/null || true)"
+  fi
+
+  if [[ -n "$r0_pids" ]]; then
+    while IFS= read -r p; do
+      [[ -n "$p" ]] && kill -TERM "$p" 2>/dev/null || true
+    done <<< "$r0_pids"
+    log "Sent SIGTERM to Rank 0 (${r0_pids//$'\n'/, }); waiting for graceful drain..."
+    local deadline=$(( $(date +%s) + wait_sec ))
+    while [[ $(date +%s) -lt $deadline ]]; do
+      local alive=""
+      alive="$(pgrep -f "$SELF_SERVE_PATTERN" 2>/dev/null || true)"
+      if [[ -z "$alive" ]]; then
+        break
+      fi
+      sleep 1
+    done
+    local leftover
+    leftover="$(pgrep -f "$SELF_SERVE_PATTERN" 2>/dev/null || true)"
+    if [[ -n "$leftover" ]]; then
+      err "Rank 0 did not exit within ${wait_sec}s; sending SIGKILL..."
+      pkill -KILL -f "$SELF_SERVE_PATTERN" 2>/dev/null || true
+      sleep 1
+    fi
+  else
+    log "No local Rank 0 serve process running."
+  fi
+  rm -f "$PID_FILE"
+
+  local r1_deadline=$(( $(date +%s) + 15 ))
+  while [[ $(date +%s) -lt $r1_deadline ]]; do
+    local r1_alive
+    r1_alive="$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "pgrep -f '${SELF_SERVE_PATTERN}'" 2>/dev/null || true)"
+    if [[ -z "$r1_alive" ]]; then
+      break
+    fi
+    sleep 1
+  done
+
+  local r1_left
+  r1_left="$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "pgrep -f '${SELF_SERVE_PATTERN}'" 2>/dev/null || true)"
+  if [[ -n "$r1_left" ]]; then
+    err "Rank 1 still alive on ${PEER_HOST} (${r1_left//$'\n'/, }); sending SIGTERM/SIGKILL..."
+    ssh -o BatchMode=yes "$PEER_HOST" "pkill -TERM -f '${SELF_SERVE_PATTERN}' || true; sleep 2; pkill -KILL -f '${SELF_SERVE_PATTERN}' || true"
+  fi
+  if [[ -f "$RANK1_SSH_PID_FILE" ]]; then
+    local spid
+    spid="$(cat "$RANK1_SSH_PID_FILE" 2>/dev/null || true)"
+    if [[ -n "$spid" ]] && kill -0 "$spid" 2>/dev/null; then
+      kill -TERM "$spid" 2>/dev/null || true
+    fi
+    rm -f "$RANK1_SSH_PID_FILE"
+  fi
+
+  local l_chk r_chk
+  l_chk="$(pgrep -f "$SELF_SERVE_PATTERN" 2>/dev/null || true)"
+  r_chk="$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "pgrep -f '${SELF_SERVE_PATTERN}'" 2>/dev/null || true)"
+  if [[ -n "$l_chk" || -n "$r_chk" ]]; then
+    err "Leaked processes remain! local=[${l_chk}] remote=[${r_chk}]"
+    exit 1
+  fi
+  log "Stopped cleanly. Zero leaked processes on rank0 and ${PEER_HOST}."
+}
+
+cmd_status() {
+  local http_port="$DEFAULT_HTTP_PORT"
+  if [[ -f "$PORT_FILE" ]]; then
+    http_port="$(cat "$PORT_FILE" 2>/dev/null || echo "$DEFAULT_HTTP_PORT")"
+  fi
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --port) http_port="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+
+  echo "=== muse-spark-bf16 status ==="
+  local r0_pids r1_pids
+  r0_pids="$(pgrep -f "$SELF_SERVE_PATTERN" 2>/dev/null || true)"
+  r1_pids="$(ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "pgrep -f '${SELF_SERVE_PATTERN}'" 2>/dev/null || true)"
+  echo "Rank 0 (local):            ${r0_pids:-none}"
+  echo "Rank 1 (${PEER_HOST}): ${r1_pids:-none}"
+
+  local conflicts
+  conflicts="$(find_conflicts_local 0)$(find_conflicts_remote 0)"
+  if [[ -n "$conflicts" ]]; then
+    echo "GPU conflicts:"
+    printf '%s\n' "$conflicts"
+  else
+    echo "GPU conflicts:             none"
+  fi
+
+  local health
+  health="$(curl -s --max-time 2 "http://127.0.0.1:${http_port}/health" 2>/dev/null || true)"
+  if [[ -n "$health" ]]; then
+    echo "HTTP /health (:${http_port}): $health"
+  else
+    echo "HTTP /health (:${http_port}): unreachable"
+  fi
+}
+
+cmd_logs() {
+  local follow=0
+  local rank="0"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -f|--follow) follow=1; shift ;;
+      --rank) rank="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  if [[ "$follow" -eq 1 ]]; then
+    if [[ "$rank" == "1" ]]; then
+      tail -n 100 -f "$RANK1_LOG"
+    else
+      tail -n 100 -f "$RANK0_LOG"
+    fi
+  else
+    echo "=== Rank 0 log (${RANK0_LOG}) ==="
+    tail -n 80 "$RANK0_LOG" 2>/dev/null || echo "(no rank0.log)"
+    echo "=== Rank 1 log (${RANK1_LOG}) ==="
+    tail -n 80 "$RANK1_LOG" 2>/dev/null || echo "(no rank1.log)"
+  fi
+}
+
+cmd_test() {
+  log "Running Zig unit tests..."
+  zig build test --summary all
+  log "Running Python acceptance suite..."
+  uv run pytest tests/test_acceptance_suite.py
+}
+
+cmd_verify() {
+  local check_rdma=0
+  local check_footprint=0
+  local check_modalities=0
+  local http_port="$DEFAULT_HTTP_PORT"
+  if [[ -f "$PORT_FILE" ]]; then
+    http_port="$(cat "$PORT_FILE" 2>/dev/null || echo "$DEFAULT_HTTP_PORT")"
+  fi
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --check-rdma) check_rdma=1; shift ;;
+      --check-footprint) check_footprint=1; shift ;;
+      --check-modalities) check_modalities=1; shift ;;
+      --port) http_port="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+
+  if [[ $check_rdma -eq 0 && $check_footprint -eq 0 && $check_modalities -eq 0 ]]; then
+    check_rdma=1
+    check_footprint=1
+    check_modalities=1
+  fi
+
+  local base_url="http://127.0.0.1:${http_port}"
+  if [[ $check_rdma -eq 1 ]]; then
+    log "Running tools/verify_rdma.py ..."
+    uv run python tools/verify_rdma.py --base-url "$base_url" --trigger-inference
+  fi
+  if [[ $check_footprint -eq 1 ]]; then
+    log "Running tools/verify_footprint.py ..."
+    uv run python tools/verify_footprint.py --base-url "$base_url"
+    if [[ -x "tools/mem_macos.sh" ]]; then
+      log "Running tools/mem_macos.sh ..."
+      bash tools/mem_macos.sh || true
+    fi
+  fi
+  if [[ $check_modalities -eq 1 ]]; then
+    log "Running tools/test_modalities.py --strict-responses ..."
+    uv run python tools/test_modalities.py --base-url "$base_url" --strict-responses
+  fi
+}
+
+cmd_run() {
+  local subcmd="${1:-}"
+  if [[ -z "$subcmd" ]]; then
+    err "Usage: ./muse-spark-bf16-ctl run <logits|bench|generate|verify-rdma> [args...]"
+    exit 1
+  fi
+  shift
+  local rdma_port="$DEFAULT_RDMA_PORT"
+  local dev0="$DEFAULT_DEV0"
+  local dev1="$DEFAULT_DEV1"
+  local r0_extra=()
+  local r1_extra=()
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --port|--rdma-port)
+        rdma_port="$2"
+        r0_extra+=("--port" "$2")
+        shift 2
+        ;;
+      --dev0)
+        dev0="$2"
+        shift 2
+        ;;
+      --dev1)
+        dev1="$2"
+        shift 2
+        ;;
+      --rails)
+        dev0="$2"
+        dev1="auto"
+        shift 2
+        ;;
+      --model)
+        r0_extra+=("--model" "$2")
+        r1_extra+=("--model" "${DEFAULT_PEER_MODEL_DIR:-$2}")
+        shift 2
+        ;;
+      --ctx|--max-ctx|--chunk|--prefill-chunk|--layers|--threads|--tier1-gib|--bytes|--iters)
+        r0_extra+=("$1" "$2")
+        r1_extra+=("$1" "$2")
+        shift 2
+        ;;
+      --no-prewarm)
+        r0_extra+=("$1")
+        r1_extra+=("$1")
+        shift
+        ;;
+      *)
+        r0_extra+=("$1")
+        shift
+        ;;
+    esac
+  done
+
+  ensure_dirs
+  cmd_sync
+
+  local r0_run_log="${LOG_DIR}/run_${subcmd}_r0.log"
+  local r1_run_log="${LOG_DIR}/run_${subcmd}_r1.log"
+  : > "$r0_run_log"
+  : > "$r1_run_log"
+
+  "$BIN" "$subcmd" --rank 0 --dev0 "$dev0" --dev1 "$dev1" ${r0_extra[@]+"${r0_extra[@]}"} > "$r0_run_log" 2>&1 &
+  local r0_pid=$!
+
+  local rdma_deadline=$(( $(date +%s) + 120 ))
+  local listening=0
+  while [[ $(date +%s) -lt $rdma_deadline ]]; do
+    if ! kill -0 "$r0_pid" 2>/dev/null; then
+      cat "$r0_run_log" >&2 || true
+      wait "$r0_pid"
+      return $?
+    fi
+    if lsof -nP -a -p "$r0_pid" -iTCP:"$rdma_port" -sTCP:LISTEN >/dev/null 2>&1; then
+      listening=1
+      break
+    fi
+    sleep 0.2
+  done
+  if [[ "$listening" -ne 1 ]]; then
+    err "Timed out waiting for Rank 0 ($subcmd) to listen on :${rdma_port}"
+    cat "$r0_run_log" >&2 || true
+    kill -TERM "$r0_pid" 2>/dev/null || true
+    exit 1
+  fi
+
+  local rank0_ip="${RANK0_IP:-${MR_RANK0_IP:-$(detect_rank0_ip "$dev0")}}"
+  local r1_args=("$subcmd" "--rank" "1" "--peer" "$rank0_ip" "--port" "$rdma_port" "--dev0" "$dev0" "--dev1" "$dev1")
+  if [[ ${#r1_extra[@]} -gt 0 ]]; then
+    r1_args+=("${r1_extra[@]}")
+  fi
+  local quoted_r1=""
+  local arg
+  for arg in "${r1_args[@]}"; do
+    quoted_r1+=" $(printf '%q' "$arg")"
+  done
+  ssh -o BatchMode=yes -o ConnectTimeout=5 "$PEER_HOST" "'${PEER_BIN}'${quoted_r1}" > "$r1_run_log" 2>&1 &
+  local r1_pid=$!
+
+  set +e
+  wait "$r0_pid"
+  local rc0=$?
+  wait "$r1_pid" 2>/dev/null
+  set -e
+
+  cat "$r0_run_log"
+  if [[ "$rc0" -ne 0 ]]; then
+    err "Rank 1 log tail ($r1_run_log):"
+    tail -n 30 "$r1_run_log" >&2 || true
+  fi
+  return "$rc0"
+}
+
+usage() {
+  cat <<'EOF'
+Usage: ./muse-spark-bf16-ctl <command> [options]
+
+Commands:
+  build                              Build ReleaseFast binary + Metal shader lib
+  sync                               Copy binaries + metallib to PEER_HOST (never model weights)
+  cluster                            Run topology + model inspection
+  start [--stop-conflicts] [--foreground] [serve flags...]
+                                     Verify no conflicting GPU engines, sync, start Rank 1 & Rank 0, wait for /health
+  stop                               Gracefully drain Rank 0 + Rank 1 and verify zero leaked processes
+  restart [start flags...]           Stop then start
+  status [--port N]                  Check processes on both nodes, conflicts, and /health
+  logs [-f] [--rank 0|1]             Print or follow Rank 0 / Rank 1 server logs
+  test                               Run zig build test + pytest acceptance suite
+  verify [--check-rdma] [--check-footprint] [--check-modalities] [--port N]
+                                     Run live verification suite against running server
+  run <subcmd> [flags...]            Run a dual-node CLI subcommand (logits, bench, generate, verify-rdma)
+
+Environment Variables:
+  PEER_HOST         SSH alias/hostname for Rank 1 Mac Studio (default: mac-rank1)
+  PEER_ROOT         Install root on Rank 1 (default: $HOME/muse-spark-bf16)
+  MODEL_DIR         Default target model directory on Rank 0
+  PEER_MODEL_DIR    Optional target model directory on Rank 1 (defaults to MODEL_DIR / --model)
+  DRAFT_DIR         Default DFlash2 draft model directory on Rank 0
+  PEER_DRAFT_DIR    Optional DFlash2 draft model directory on Rank 1 (defaults to DRAFT_DIR / --draft-dir)
+  ZIP11_CACHE_R0    Optional Zip11 cold-expert NVMe sidecar path on Rank 0
+  ZIP11_CACHE_R1    Optional Zip11 cold-expert NVMe sidecar path on Rank 1
+  PORT              HTTP API port (default: 8196)
+  RDMA_PORT         RDMA bootstrap TCP port (default: 52670)
+  RANK0_IP          Override Rank 0 IPv4 for Rank 1 handshake (auto-detected if unset)
+  RDMA_DEV0/DEV1    RDMA device names (default: auto)
+  SKIP_CONFLICT_CHECK  Set to 1 to skip external GPU conflict check
+EOF
+}
+
+cmd="${1:-}"
+if [[ -z "$cmd" ]]; then
+  usage
+  exit 1
+fi
+shift || true
+
+case "$cmd" in
+  build) cmd_build "$@" ;;
+  sync) cmd_sync "$@" ;;
+  cluster) cmd_cluster "$@" ;;
+  start) cmd_start "$@" ;;
+  stop) cmd_stop "$@" ;;
+  restart) cmd_stop; cmd_start "$@" ;;
+  status) cmd_status "$@" ;;
+  logs) cmd_logs "$@" ;;
+  test) cmd_test "$@" ;;
+  verify) cmd_verify "$@" ;;
+  run) cmd_run "$@" ;;
+  -h|--help|help) usage ;;
+  *)
+    err "Unknown command: $cmd"
+    usage >&2
+    exit 1
+    ;;
+esac

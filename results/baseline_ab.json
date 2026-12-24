@@ -1,0 +1,82 @@
+{
+  "timestamp": "2026-12-07T03:23:43Z",
+  "name": "ctrl0_baseline",
+  "base_url": "http://127.0.0.1:8196",
+  "model": "Muse-Spark-Open-816B-A42B",
+  "runs": 6,
+  "decode_samples": [
+    0.667,
+    0.686,
+    0.751,
+    0.757,
+    0.595,
+    0.759
+  ],
+  "prefill_samples": [
+    25.103,
+    25.284,
+    25.111
+  ],
+  "ttft_samples": [
+    36170.26,
+    35911.68,
+    36159.66
+  ],
+  "decode_tok_s": 0.719,
+  "prefill_tok_s": 25.111,
+  "ttft_ms": 36159.66,
+  "mem_peak_gib": 291.219,
+  "max_swap_used_bytes": 181665792,
+  "flags": [],
+  "telemetry": {
+    "world_size": 2,
+    "nodes": [
+      "bottom",
+      "mac-rank1"
+    ],
+    "rdma_rails": [
+      "rdma_en13",
+      "rdma_en4"
+    ],
+    "per_rail_bytes_sent": [
+      49802717520,
+      48422741920
+    ],
+    "per_rail_bytes_recv": [
+      49574160720,
+      48194185120
+    ],
+    "rdma_allreduce_ops": 453592,
+    "rdma_allreduce_ms_total": 1461322.911,
+    "precision": "bfloat16",
+    "model_tensor_bytes": 1644333137920,
+    "model_disk_bytes": 1644333393864,
+    "pooled_ram_bytes": 1099511627776,
+    "non_expert_tensor_bytes": 46605303808,
+    "rank0_expert_partition_bytes": 798863917056,
+    "rank1_expert_partition_bytes": 798863917056,
+    "rank0_dense_ram_bytes": 31638634496,
+    "rank0_expert_ram_bytes": 264442478592,
+    "rank0_expert_ssd_bytes": 534421438464,
+    "rank1_dense_ram_bytes": 27546664960,
+    "rank1_expert_ram_bytes": 268469010432,
+    "rank1_expert_ssd_bytes": 530394906624,
+    "rank0_kv_ram_bytes": 1314914304,
+    "rank1_kv_ram_bytes": 1314914304,
+    "rank0_peak_wired_bytes": 302896349184,
+    "rank1_peak_wired_bytes": 301424132096,
+    "max_swap_used_bytes": 181665792,
+    "expert_hits": 2603623,
+    "expert_misses": 4426,
+    "expert_hit_rate": 0.998303,
+    "ssd_bytes_read": 75606087696384,
+    "prefetch_hits": 746653,
+    "evictions": 745785,
+    "ttft_ms": 32427.904,
+    "prefill_tokens": 34923,
+    "prefill_tok_s": 40.572,
+    "decode_tokens": 3568,
+    "decode_tok_s": 0.585,
+    "wall_ms": 40270.64
+  }
+}

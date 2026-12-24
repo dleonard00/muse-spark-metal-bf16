@@ -1,0 +1,15 @@
+{
+  "name": "exp4_top3_lookahead_prefix_kv",
+  "hypothesis": "Filtering cross-layer (l+1) router lookahead to only the Top-3 highest-confidence predicted experts per token eliminates >65% of mispredicted speculative NVMe reads and frees NVMe queue depth for urgent misses, while SWA-safe exact Prefix KV Caching (>=16 shared tokens) accelerates multi-turn/tool-call follow-up turns without touching unique-nonce cold prefill.",
+  "rdma_rails": ["rdma_en2", "rdma_en13", "rdma_en3", "rdma_en4"],
+  "tier1_cap_gib": 376,
+  "conveyor_slots": 80,
+  "storage_threads": 16,
+  "bounce_bytes": 8388608,
+  "sub_expert_stripe_bytes": 16777216,
+  "cross_layer_lookahead_topk": 3,
+  "prefix_kv_cache_min_tokens": 16,
+  "stratify_by_layer": true,
+  "prewarm_tier1": true,
+  "prefill_stream_through": true
+}

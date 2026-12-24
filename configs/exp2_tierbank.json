@@ -1,0 +1,12 @@
+{
+  "name": "exp2_tierbank",
+  "hypothesis": "Expanding Tier-1 from 244 GiB to 360 GiB/node (3,840 slots = 61-62 experts/layer), stratifying slots by layer to prevent Belady cyclic eviction, pre-warming top router-bias experts across 16 F_NOCACHE 8 MiB bounce threads at startup, reading decode misses directly into Tier-1 without 96 MiB memcpy, and streaming B>=16 prefill misses through an 80-slot Conveyor without evicting Tier-1 will dramatically increase both decode tok/s and prefill tok/s while staying <=440 GiB/node.",
+  "rdma_rails": ["rdma_en2", "rdma_en13", "rdma_en3", "rdma_en4"],
+  "tier1_cap_gib": 360,
+  "conveyor_slots": 80,
+  "storage_threads": 16,
+  "bounce_bytes": 8388608,
+  "stratify_by_layer": true,
+  "prewarm_tier1": true,
+  "prefill_stream_through": true
+}

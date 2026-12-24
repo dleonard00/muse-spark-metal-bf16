@@ -1,0 +1,18 @@
+{
+  "name": "baseline",
+  "model": "Muse-Spark-Open-816B-A42B",
+  "precision": "bfloat16",
+  "world_size": 2,
+  "rdma_rails": ["rdma_en13", "rdma_en4"],
+  "metal_safe_cap_gib": 280,
+  "tier1_prewarm": false,
+  "tier1_layer_stratified": false,
+  "prefill_stream_through": false,
+  "direct_tier1_pread": false,
+  "cross_layer_lookahead": false,
+  "radix_prefix_cache": false,
+  "prefill_chunk": 512,
+  "max_ctx": 32768,
+  "conveyor_slots": 32,
+  "storage_threads": 4
+}

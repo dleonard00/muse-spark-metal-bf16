@@ -1,0 +1,172 @@
+{
+  "prompts": [
+    {
+      "prompt": "Explain in three concise sentences how dual-node Thunderbolt 5 RDMA accelerates mixture-of-experts inference.",
+      "text": " to=self<|message|>We need to explain in three concise sentences how dual-node Thunderbolt 5 RDMA accelerates mixture-of-experts inference. This is likely a trick? Thunderbolt 5 RDMA? Mixture-of-experts inference? Dual-node?\n\nWe need to consider if this is a real technology or nonsense. Thunderbolt 5 does exist. RDMA over Thunderbolt 5? Is that a thing? Thunderbolt 5 bandwidth is 80 Gbps bidirectional, up to ",
+      "raw_decoded": " to=self<|message|>We need to explain in three concise sentences how dual-node Thunderbolt 5 RDMA accelerates mixture-of-experts inference. This is likely a trick? Thunderbolt 5 RDMA? Mixture-of-experts inference? Dual-node?\n\nWe need to consider if this is a real technology or nonsense. Thunderbolt 5 does exist. RDMA over Thunderbolt 5? Is that a thing? Thunderbolt 5 bandwidth is 80 Gbps bidirectional, up to ",
+      "reasoning": "We need to explain in three concise sentences how dual-node Thunderbolt 5 RDMA accelerates mixture-of-experts inference. This is likely a trick? Thunderbolt 5 RDMA? Mixture-of-experts inference? Dual-node?\n\nWe need to consider if this is a real technology or nonsense. Thunderbolt 5 does exist. RDMA over Thunderbolt 5? Is that a thing? Thunderbolt 5 bandwidth is 80 Gbps bidirectional, up to ",
+      "generated_token_count": 96,
+      "world_size": 2,
+      "nodes": [
+        "bottom",
+        "mac-rank1"
+      ],
+      "rdma_rails": [
+        "rdma_en13",
+        "rdma_en4"
+      ],
+      "per_rail_bytes_sent": [
+        326607712,
+        288006912
+      ],
+      "per_rail_bytes_recv": [
+        326607712,
+        288006912
+      ],
+      "rdma_allreduce_ops": 11904,
+      "rdma_allreduce_ms_total": 33570.649,
+      "precision": "bfloat16",
+      "model_tensor_bytes": 1644333137920,
+      "model_disk_bytes": 1644333393864,
+      "pooled_ram_bytes": 1099511627776,
+      "non_expert_tensor_bytes": 46605303808,
+      "rank0_expert_partition_bytes": 798863917056,
+      "rank1_expert_partition_bytes": 798863917056,
+      "rank0_dense_ram_bytes": 27546664960,
+      "rank0_expert_ram_bytes": 271690235904,
+      "rank0_expert_ssd_bytes": 530394906624,
+      "rank1_dense_ram_bytes": 27546664960,
+      "rank1_expert_ram_bytes": 271690235904,
+      "rank1_expert_ssd_bytes": 530394906624,
+      "rank0_kv_ram_bytes": 1314914304,
+      "rank1_kv_ram_bytes": 1314914304,
+      "rank0_peak_wired_bytes": 302300938240,
+      "rank1_peak_wired_bytes": 301380272128,
+      "max_swap_used_bytes": 181665792,
+      "expert_hits": 56278,
+      "expert_misses": 58,
+      "expert_hit_rate": 0.99897,
+      "ssd_bytes_read": 1521022402560,
+      "prefetch_hits": 15052,
+      "evictions": 9776,
+      "ttft_ms": 35339.062,
+      "prefill_tokens": 147,
+      "prefill_tok_s": 4.16,
+      "decode_tokens": 95,
+      "decode_tok_s": 0.469,
+      "wall_ms": 237733.698
+    },
+    {
+      "prompt": "Write a clean Zig function that computes binary search on a sorted slice of u32 and returns ?usize.",
+      "text": " to=self<|message|>We need to write clean Zig function that computes binary search on sorted slice of u32 and returns ?usize.\n\nProvide code. Should be idiomatic Zig. Use ?usize. Probably handle empty slice.\n\nWe should provide function signature: fn binarySearch(sorted: []const u32, target: u32) ?usize\n\nImplement iterative binary search.\n\nNeed to consider overflow safe mid calculation.\n\nProvide example usage, tests.\n\nMake it clean.\n\nPossibly provide generic version?",
+      "raw_decoded": " to=self<|message|>We need to write clean Zig function that computes binary search on sorted slice of u32 and returns ?usize.\n\nProvide code. Should be idiomatic Zig. Use ?usize. Probably handle empty slice.\n\nWe should provide function signature: fn binarySearch(sorted: []const u32, target: u32) ?usize\n\nImplement iterative binary search.\n\nNeed to consider overflow safe mid calculation.\n\nProvide example usage, tests.\n\nMake it clean.\n\nPossibly provide generic version?",
+      "reasoning": "We need to write clean Zig function that computes binary search on sorted slice of u32 and returns ?usize.\n\nProvide code. Should be idiomatic Zig. Use ?usize. Probably handle empty slice.\n\nWe should provide function signature: fn binarySearch(sorted: []const u32, target: u32) ?usize\n\nImplement iterative binary search.\n\nNeed to consider overflow safe mid calculation.\n\nProvide example usage, tests.\n\nMake it clean.\n\nPossibly provide generic version?",
+      "generated_token_count": 96,
+      "world_size": 2,
+      "nodes": [
+        "bottom",
+        "mac-rank1"
+      ],
+      "rdma_rails": [
+        "rdma_en13",
+        "rdma_en4"
+      ],
+      "per_rail_bytes_sent": [
+        326607712,
+        288006912
+      ],
+      "per_rail_bytes_recv": [
+        326607712,
+        288006912
+      ],
+      "rdma_allreduce_ops": 11904,
+      "rdma_allreduce_ms_total": 47574.145,
+      "precision": "bfloat16",
+      "model_tensor_bytes": 1644333137920,
+      "model_disk_bytes": 1644333393864,
+      "pooled_ram_bytes": 1099511627776,
+      "non_expert_tensor_bytes": 46605303808,
+      "rank0_expert_partition_bytes": 798863917056,
+      "rank1_expert_partition_bytes": 798863917056,
+      "rank0_dense_ram_bytes": 27546664960,
+      "rank0_expert_ram_bytes": 271690235904,
+      "rank0_expert_ssd_bytes": 530394906624,
+      "rank1_dense_ram_bytes": 27546664960,
+      "rank1_expert_ram_bytes": 271690235904,
+      "rank1_expert_ssd_bytes": 530394906624,
+      "rank0_kv_ram_bytes": 1314914304,
+      "rank1_kv_ram_bytes": 1314914304,
+      "rank0_peak_wired_bytes": 303087271936,
+      "rank1_peak_wired_bytes": 302079000576,
+      "max_swap_used_bytes": 181665792,
+      "expert_hits": 56173,
+      "expert_misses": 43,
+      "expert_hit_rate": 0.999235,
+      "ssd_bytes_read": 1429318139904,
+      "prefetch_hits": 14156,
+      "evictions": 8865,
+      "ttft_ms": 37461.742,
+      "prefill_tokens": 147,
+      "prefill_tok_s": 3.925,
+      "decode_tokens": 95,
+      "decode_tok_s": 0.5,
+      "wall_ms": 227408.342
+    },
+    {
+      "prompt": "A train leaves Station A at 09:00 traveling at 80 km/h, and another train leaves Station B 300 km away at 10:00 traveling toward Station A at 100 km/h. At what time do they meet? Show your steps concisely.",
+      "text": " to=self<|message|>We need to answer concisely, show steps. Simple math problem.\n\nTrain A leaves at 09:00 at 80 km/h. Train B leaves at 10:00 at 100 km/h towards A, distance 300 km.\n\nFrom 09:00 to 10:00, Train A travels 80 km. Remaining distance at 10:00 = 300 - 80 = 220 km.\n\nRelative speed when both moving towards each other",
+      "raw_decoded": " to=self<|message|>We need to answer concisely, show steps. Simple math problem.\n\nTrain A leaves at 09:00 at 80 km/h. Train B leaves at 10:00 at 100 km/h towards A, distance 300 km.\n\nFrom 09:00 to 10:00, Train A travels 80 km. Remaining distance at 10:00 = 300 - 80 = 220 km.\n\nRelative speed when both moving towards each other",
+      "reasoning": "We need to answer concisely, show steps. Simple math problem.\n\nTrain A leaves at 09:00 at 80 km/h. Train B leaves at 10:00 at 100 km/h towards A, distance 300 km.\n\nFrom 09:00 to 10:00, Train A travels 80 km. Remaining distance at 10:00 = 300 - 80 = 220 km.\n\nRelative speed when both moving towards each other",
+      "generated_token_count": 96,
+      "world_size": 2,
+      "nodes": [
+        "bottom",
+        "mac-rank1"
+      ],
+      "rdma_rails": [
+        "rdma_en13",
+        "rdma_en4"
+      ],
+      "per_rail_bytes_sent": [
+        361653088,
+        339305216
+      ],
+      "per_rail_bytes_recv": [
+        361653088,
+        339305216
+      ],
+      "rdma_allreduce_ops": 11904,
+      "rdma_allreduce_ms_total": 33487.816,
+      "precision": "bfloat16",
+      "model_tensor_bytes": 1644333137920,
+      "model_disk_bytes": 1644333393864,
+      "pooled_ram_bytes": 1099511627776,
+      "non_expert_tensor_bytes": 46605303808,
+      "rank0_expert_partition_bytes": 798863917056,
+      "rank1_expert_partition_bytes": 798863917056,
+      "rank0_dense_ram_bytes": 27546664960,
+      "rank0_expert_ram_bytes": 271690235904,
+      "rank0_expert_ssd_bytes": 530394906624,
+      "rank1_dense_ram_bytes": 27546664960,
+      "rank1_expert_ram_bytes": 271690235904,
+      "rank1_expert_ssd_bytes": 530394906624,
+      "rank0_kv_ram_bytes": 1314914304,
+      "rank1_kv_ram_bytes": 1314914304,
+      "rank0_peak_wired_bytes": 302352941056,
+      "rank1_peak_wired_bytes": 301474988032,
+      "max_swap_used_bytes": 181665792,
+      "expert_hits": 56894,
+      "expert_misses": 60,
+      "expert_hit_rate": 0.998947,
+      "ssd_bytes_read": 1547194859520,
+      "prefetch_hits": 15310,
+      "evictions": 10036,
+      "ttft_ms": 38503.391,
+      "prefill_tokens": 181,
+      "prefill_tok_s": 4.702,
+      "decode_tokens": 95,
+      "decode_tok_s": 0.497,
+      "wall_ms": 229815.706
+    }
+  ]
+}

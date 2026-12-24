@@ -1,0 +1,8 @@
+{
+  "name": "exp1_4rail",
+  "hypothesis": "Striping >=32 KiB collectives evenly across all 4 TB5 RDMA rails (rdma_en2, rdma_en13, rdma_en3, rdma_en4) and parallelizing F32 AllReduce via 8-way GCD NEON reduces collective latency during prefill and exercises all 4 physical rails cleanly.",
+  "rdma_rails": ["rdma_en2", "rdma_en13", "rdma_en3", "rdma_en4"],
+  "tier1_cap_gib": 244,
+  "storage_threads": 4,
+  "bounce_bytes": 2097152
+}

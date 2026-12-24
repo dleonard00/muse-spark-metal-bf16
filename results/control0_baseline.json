@@ -1,0 +1,93 @@
+{
+  "timestamp": "2026-12-17T11:06:08Z",
+  "name": "control0_baseline",
+  "base_url": "http://127.0.0.1:8196",
+  "model": "Muse-Spark-Open-816B-A42B",
+  "runs": 6,
+  "decode_samples": [
+    1.897,
+    2.128,
+    1.9,
+    2.496,
+    2.673,
+    2.463
+  ],
+  "prefill_samples": [
+    44.793,
+    46.346,
+    46.225
+  ],
+  "ttft_samples": [
+    20270.98,
+    19591.61,
+    19643.23
+  ],
+  "decode_tok_s": 2.295,
+  "prefill_tok_s": 46.225,
+  "ttft_ms": 19643.23,
+  "mem_peak_gib": 422.218,
+  "max_swap_used_bytes": 32306627,
+  "flags": [],
+  "telemetry": {
+    "world_size": 2,
+    "nodes": [
+      "bottom",
+      "mac-rank1"
+    ],
+    "rdma_rails": [
+      "rdma_en2",
+      "rdma_en13",
+      "rdma_en3",
+      "rdma_en4"
+    ],
+    "per_rail_bytes_sent": [
+      2140281312,
+      2140289312,
+      2140289312,
+      2140281216
+    ],
+    "per_rail_bytes_recv": [
+      2140281312,
+      2140289312,
+      2140289312,
+      2140281216
+    ],
+    "rdma_allreduce_ops": 98580,
+    "rdma_allreduce_ms_total": 122464.131,
+    "precision": "bfloat16",
+    "model_tensor_bytes": 1644333137920,
+    "model_disk_bytes": 1644333393864,
+    "pooled_ram_bytes": 1099511627776,
+    "non_expert_tensor_bytes": 46605303808,
+    "rank0_expert_partition_bytes": 798863917056,
+    "rank1_expert_partition_bytes": 798863917056,
+    "rank0_dense_ram_bytes": 31638781952,
+    "rank0_expert_ram_bytes": 393996140544,
+    "rank0_expert_ssd_bytes": 404867776512,
+    "rank1_dense_ram_bytes": 27546812416,
+    "rank1_expert_ram_bytes": 393996140544,
+    "rank1_expert_ssd_bytes": 404867776512,
+    "rank0_kv_ram_bytes": 4536139776,
+    "rank1_kv_ram_bytes": 4536139776,
+    "rank0_peak_wired_bytes": 443485618176,
+    "rank1_peak_wired_bytes": 439845748736,
+    "max_swap_used_bytes": 32309248,
+    "expert_hits": 419258,
+    "expert_misses": 48444,
+    "expert_hit_rate": 0.896421,
+    "ssd_bytes_read": 5934302625792,
+    "prefetch_hits": 10494,
+    "evictions": 36253,
+    "ttft_ms": 18496.604,
+    "prefill_tokens": 2588,
+    "prefill_tok_s": 25.519,
+    "decode_tokens": 783,
+    "decode_tok_s": 2.161,
+    "wall_ms": 20934.592,
+    "spec_cycles": 0,
+    "spec_acc_len": 1.0,
+    "spec_accept_pct": 0.0,
+    "spec_draft_ms": 0.0,
+    "spec_verify_ms": 0.0
+  }
+}

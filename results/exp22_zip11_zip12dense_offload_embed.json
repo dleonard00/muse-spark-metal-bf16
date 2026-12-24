@@ -1,0 +1,100 @@
+{
+  "timestamp": "2026-12-17T13:54:53Z",
+  "name": "exp22_zip11_zip12dense_offload_embed",
+  "base_url": "http://127.0.0.1:8196",
+  "model": "Muse-Spark-Open-816B-A42B",
+  "runs": 6,
+  "decode_samples": [
+    5.625,
+    4.808,
+    4.045,
+    5.791,
+    4.801,
+    5.375
+  ],
+  "prefill_samples": [
+    53.022,
+    63.312,
+    67.024
+  ],
+  "ttft_samples": [
+    17125.13,
+    14341.71,
+    13547.34
+  ],
+  "decode_tok_s": 5.091,
+  "prefill_tok_s": 63.312,
+  "ttft_ms": 14341.71,
+  "mem_peak_gib": 438.683,
+  "max_swap_used_bytes": 32306627,
+  "flags": [],
+  "telemetry": {
+    "world_size": 2,
+    "nodes": [
+      "bottom",
+      "mac-rank1"
+    ],
+    "rdma_rails": [
+      "rdma_en2",
+      "rdma_en13",
+      "rdma_en3",
+      "rdma_en4"
+    ],
+    "per_rail_bytes_sent": [
+      2312313280,
+      2312308720,
+      2312291600,
+      2312109104
+    ],
+    "per_rail_bytes_recv": [
+      2312313280,
+      2312308720,
+      2312291600,
+      2312109104
+    ],
+    "rdma_allreduce_ops": 36154,
+    "rdma_allreduce_ms_total": 35495.146,
+    "precision": "bfloat16",
+    "model_tensor_bytes": 1644333137920,
+    "model_disk_bytes": 1644333393864,
+    "pooled_ram_bytes": 1099511627776,
+    "non_expert_tensor_bytes": 46605303808,
+    "rank0_expert_partition_bytes": 798863917056,
+    "rank1_expert_partition_bytes": 798863917056,
+    "rank0_dense_ram_bytes": 28694331392,
+    "rank0_expert_ram_bytes": 425645309952,
+    "rank0_expert_ssd_bytes": 373218607104,
+    "rank1_dense_ram_bytes": 24391270400,
+    "rank1_expert_ram_bytes": 429914062848,
+    "rank1_expert_ssd_bytes": 368949854208,
+    "rank0_kv_ram_bytes": 4536139776,
+    "rank1_kv_ram_bytes": 4536139776,
+    "rank0_peak_wired_bytes": 461033226240,
+    "rank1_peak_wired_bytes": 460998049792,
+    "max_swap_used_bytes": 32309248,
+    "expert_hits": 361626,
+    "expert_misses": 11005,
+    "expert_hit_rate": 0.970467,
+    "ssd_bytes_read": 1238404956160,
+    "prefetch_hits": 3605,
+    "evictions": 4057,
+    "ttft_ms": 13025.609,
+    "prefill_tokens": 2588,
+    "prefill_tok_s": 36.417,
+    "decode_tokens": 783,
+    "decode_tok_s": 4.829,
+    "wall_ms": 14442.123,
+    "spec_cycles": 255,
+    "spec_acc_len": 3.055,
+    "spec_accept_pct": 80.37,
+    "spec_draft_ms": 2951.39,
+    "spec_verify_ms": 157122.01,
+    "prof_decode_calls": 259,
+    "prof_rdma_o_ms": 7893.56,
+    "prof_cb1_ms": 36548.64,
+    "prof_moe_io_ms": 22786.79,
+    "prof_moe_gpu_ms": 18531.03,
+    "prof_rdma_moe_ms": 18188.13,
+    "prof_cb3_ms": 53515.0
+  }
+}

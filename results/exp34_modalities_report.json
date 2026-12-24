@@ -1,0 +1,72 @@
+{
+  "total": 12,
+  "passed": 10,
+  "failed": 2,
+  "skipped": 0,
+  "failures": [
+    "Text SSE streaming: chunks=511 done=True coh=output too short (0 < 8 chars) content='' (45342 ms)",
+    "POST /v1/responses (SSE): events=517 output_text=''"
+  ],
+  "results": [
+    {
+      "name": "GET /health",
+      "status": "PASS",
+      "detail": "http=200 {'status': 'ok', 'ready': True, 'model': 'Muse-Spark-Open-816B-A42B', 'precision': 'bfloat16', 'world_size': 2, 'rdma_rails': ['rdma_en2', 'rdma_en13', 'rdma_en3', 'rdma_en4']} (1.0 ms)"
+    },
+    {
+      "name": "GET /v1/models",
+      "status": "PASS",
+      "detail": "ids=['Muse-Spark-Open-816B-A42B', 'meta-models/Muse-Spark-Open-816B-A42B', 'muse-spark'] modalities=['text', 'image', 'audio', 'video'] (0.4 ms)"
+    },
+    {
+      "name": "GET /v1/cluster/telemetry",
+      "status": "PASS",
+      "detail": "http=200 world_size=2 precision=bfloat16 rails=['rdma_en2', 'rdma_en13', 'rdma_en3', 'rdma_en4'] (1.0 ms)"
+    },
+    {
+      "name": "Text greedy arithmetic",
+      "status": "PASS",
+      "detail": "content='391' usage={'prompt_tokens': 158, 'completion_tokens': 63, 'total_tokens': 221, 'prompt_tokens_details': {'cached_tokens': 31}} (7837 ms)"
+    },
+    {
+      "name": "Text reasoning_effort=high",
+      "status": "PASS",
+      "detail": "coh=coherent content_len=1071 reasoning_len=3083 (94044 ms)"
+    },
+    {
+      "name": "Text SSE streaming",
+      "status": "FAIL",
+      "detail": "chunks=511 done=True coh=output too short (0 < 8 chars) content='' (45342 ms)"
+    },
+    {
+      "name": "Tool calling (<atem:function_calls>)",
+      "status": "PASS",
+      "detail": "finish=tool_calls tool_calls=[{'id': 'call_6b24fd8c00000012', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{\"city\": \"Tokyo\"}'}}] (16581 ms)"
+    },
+    {
+      "name": "Image (face.jpeg)",
+      "status": "PASS",
+      "detail": "prompt_tok=4216 coh=coherent content='A smiling woman with long blonde hair wearing a light pink t-shirt holds a light blue striped travel mug while grinning broadly at the camer' (68103 ms)"
+    },
+    {
+      "name": "Audio (2420 N 930 E.m4a)",
+      "status": "PASS",
+      "detail": "prompt_tok=474 coh=coherent content='Transcribed from the audio:\\n\\n> Jesus Christ died for us and in the name of Jesus Christ, amen.\\n\\n> I know that the church is true and Jesus C' (46530 ms)"
+    },
+    {
+      "name": "Video (v15044gf0000dboi6k7og65usu5j7960.MP4)",
+      "status": "PASS",
+      "detail": "prompt_tok=10037 coh=coherent content='A couple builds a large, walk-in Christmas tree from a wooden frame, lights, and garland to create a cozy, illuminated nook where their chil' (92045 ms)"
+    },
+    {
+      "name": "POST /v1/responses (text)",
+      "status": "PASS",
+      "detail": "http=200 status=completed output_text='391' (16974 ms)"
+    },
+    {
+      "name": "POST /v1/responses (SSE)",
+      "status": "FAIL",
+      "detail": "events=517 output_text=''"
+    }
+  ]
+}

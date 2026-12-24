@@ -1,0 +1,69 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "results": [
+    {
+      "name": "GET /health",
+      "status": "PASS",
+      "detail": "http=200 {'status': 'ok', 'ready': True, 'model': 'Muse-Spark-Open-816B-A42B', 'precision': 'bfloat16', 'world_size': 2, 'rdma_rails': ['rdma_en2', 'rdma_en13', 'rdma_en3', 'rdma_en4']} (1.0 ms)"
+    },
+    {
+      "name": "GET /v1/models",
+      "status": "PASS",
+      "detail": "ids=['Muse-Spark-Open-816B-A42B', 'meta-models/Muse-Spark-Open-816B-A42B', 'muse-spark'] (0.4 ms)"
+    },
+    {
+      "name": "GET /v1/cluster/telemetry",
+      "status": "PASS",
+      "detail": "http=200 world_size=2 rails=['rdma_en2', 'rdma_en13', 'rdma_en3', 'rdma_en4'] (0.8 ms)"
+    },
+    {
+      "name": "Text greedy arithmetic",
+      "status": "PASS",
+      "detail": "content='391' usage={'prompt_tokens': 158, 'completion_tokens': 63, 'total_tokens': 221, 'prompt_tokens_details': {'cached_tokens': 0}} (39170 ms)"
+    },
+    {
+      "name": "Text reasoning_effort=high",
+      "status": "PASS",
+      "detail": "coh=coherent content_len=1019 reasoning_len=3109 (395791 ms)"
+    },
+    {
+      "name": "Text SSE streaming",
+      "status": "PASS",
+      "detail": "chunks=321 done=True coh=coherent content='The three primary colors are red, yellow, and blue.' (137098 ms)"
+    },
+    {
+      "name": "Tool calling (<atem:function_calls>)",
+      "status": "PASS",
+      "detail": "finish=tool_calls tool_calls=[{'id': 'call_0', 'type': 'function', 'function': {'name': 'get_weather', 'arguments': '{\"city\": \"Tokyo\"}'}}] (63791 ms)"
+    },
+    {
+      "name": "Image (face.jpeg)",
+      "status": "PASS",
+      "detail": "prompt_tok=4216 coh=coherent content='A smiling woman with long blonde hair wearing a light pink t-shirt holds a light blue striped travel mug while standing outdoors on a porch.' (80830 ms)"
+    },
+    {
+      "name": "Audio (2420 N 930 E.m4a)",
+      "status": "PASS",
+      "detail": "prompt_tok=474 coh=coherent content='Transcription of the audio clip:\\n\\n**Child 1:** \"Jesus Christ died for us and in the name of Jesus Christ, amen.\"\\n\\n**Child 2:** \"I know that ' (158418 ms)"
+    },
+    {
+      "name": "Video (v15044gf0000dboi6k7og65usu5j7960.MP4)",
+      "status": "PASS",
+      "detail": "prompt_tok=10037 coh=coherent content='A couple builds a large, hollow, walk-in Christmas tree from a wooden frame, lights, and garland to create a cozy, illuminated reading nook ' (111174 ms)"
+    },
+    {
+      "name": "POST /v1/responses (text)",
+      "status": "PASS",
+      "detail": "http=200 status=completed output_text='391' (30915 ms)"
+    },
+    {
+      "name": "POST /v1/responses (SSE)",
+      "status": "PASS",
+      "detail": "events=332 output_text='The three primary colors are red, yellow, and blue.'"
+    }
+  ]
+}

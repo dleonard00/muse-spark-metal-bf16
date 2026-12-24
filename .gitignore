@@ -1,0 +1,38 @@
+# Build artifacts
+build/
+zig-out/
+.zig-cache/
+*.metallib
+*.dylib
+*.air
+*.o
+*.a
+
+# Python & caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime logs, caches, env & PID files
+logs/
+cache/
+.env
+*.pid
+*.log
+.DS_Store
+
+# Model weights & binary dumps
+*.safetensors
+*.bin
+*.gguf
+*.npz
+*.pt
+*.pth
+*.onnx
+results/*.bin
+results/*/*.bin
+results/gateway_e2e_report.json
+
+# Local planning notes
+docs/KIMI_AND_GATEWAY_PLAN.md

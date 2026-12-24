@@ -1,0 +1,11 @@
+{
+  "outputs": {
+    "text:math": "17*23 = 391, 391 + 19 = 410. Final integer: **410**.",
+    "text:code": "```python\ndef is_palindrome(s: str) -> bool:\n    # normalize: lowercase and remove spaces\n    cleaned = s.lower().replace(\" \", \"\")\n    return cleaned == cleaned[::-1]\n```\n\n**Example:**\n\n```python\nprint(is_palindrome(\"Race car\"))  # True\nprint(is_palindrome(\"hello\"))     # False\nprint(is_palindrome(\"A man a plan a canal Panama\")) # False -> True if also ignoring spaces only, this is True\n```",
+    "text:chat": "The four seasons in chronological order starting from spring are:\n\n1. Spring\n2. Summer\n3. Autumn / Fall\n4. Winter",
+    "text:reasoning": "The ball costs **$0.05** - 5 cents.\n\nThe bat costs **$1.05**.\n\nLet the ball = $x$\nThen the bat = $x + $1.00$\n\n$$x + (x + 1.00) = 1.10$$\n$$2x + 1.00 = 1.10$$\n$$2x = 0.10$$\n$$x = 0.05$$\n\n**Check:** $1.05 + $0.05 = $1.10, and $1.05 is exactly $1.00 more than $0.05.\n\n> The intuitive answer of $0.10 is wrong - if the ball was $0.10, the bat would be $1.10, for a total of $1.20.",
+    "image:face": "A smiling person with long blonde hair wearing a light pink t-shirt holds a light blue and white striped travel mug while standing on a porch with a brick wall and white door in the background.",
+    "audio:m4a": "Transcription of the audio:\n\n**Child 1:** \"Jesus Christ died for us and in the name of Jesus Christ, amen.\"\n\n**Child 2:** \"I know that the church is true and Jesus Christ is our Lord in the name of Jesus Christ, amen.\"",
+    "video:mp4": "A couple builds a large, walk-in Christmas tree from a green wooden A-frame wrapped in colorful lights and faux garland, creating a cozy, illuminated nook inside where their children play and the woman later relaxes reading a Christmas book with their dog."
+  }
+}

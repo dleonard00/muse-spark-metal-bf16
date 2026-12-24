@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-12-07T06:53:36Z",
+  "name": "kimi_opt_4rail_prewarm_lookahead_stripe6",
+  "base_url": "http://127.0.0.1:8196",
+  "model": "Kimi-K3.1-Pro",
+  "runs": 6,
+  "decode_samples": [
+    1.298,
+    1.576,
+    1.581,
+    1.621,
+    1.735,
+    1.779
+  ],
+  "prefill_samples": [
+    25.825,
+    26.348,
+    26.653
+  ],
+  "ttft_samples": [
+    17966.99,
+    17610.61,
+    17408.64
+  ],
+  "decode_tok_s": 1.601,
+  "prefill_tok_s": 26.348,
+  "ttft_ms": 17610.61,
+  "mem_peak_gib": 408.081,
+  "max_swap_used_bytes": 181665792,
+  "flags": [],
+  "telemetry": {
+    "world_size": 2,
+    "nodes": [
+      "bottom",
+      "mac-rank1"
+    ],
+    "rdma_rails": [
+      "rdma_en2",
+      "rdma_en13",
+      "rdma_en3",
+      "rdma_en4"
+    ],
+    "per_rail_bytes_sent": [
+      1884180584,
+      1884180584,
+      1884180584,
+      1884180496
+    ],
+    "per_rail_bytes_recv": [
+      1884180584,
+      1884180584,
+      1884180584,
+      1884180496
+    ],
+    "rdma_allreduce_ops": 41850,
+    "rdma_allreduce_ms_total": 37272.897,
+    "precision": "mxfp4_bf16",
+    "model_tensor_bytes": 1561217377280,
+    "model_disk_bytes": 1561293160568,
+    "pooled_ram_bytes": 1099511627776,
+    "non_expert_tensor_bytes": 114761311232,
+    "rank0_expert_partition_bytes": 723228033024,
+    "rank1_expert_partition_bytes": 723228033024,
+    "rank0_dense_ram_bytes": 64930070528,
+    "rank0_expert_ram_bytes": 347892056064,
+    "rank0_expert_ssd_bytes": 375335976960,
+    "rank1_dense_ram_bytes": 64035340288,
+    "rank1_expert_ram_bytes": 347892056064,
+    "rank1_expert_ssd_bytes": 375335976960,
+    "rank0_kv_ram_bytes": 2663972864,
+    "rank1_kv_ram_bytes": 2663972864,
+    "rank0_peak_wired_bytes": 436073938944,
+    "rank1_peak_wired_bytes": 434605932544,
+    "max_swap_used_bytes": 181665792,
+    "expert_hits": 497703,
+    "expert_misses": 196073,
+    "expert_hit_rate": 0.717383,
+    "ssd_bytes_read": 4110815084544,
+    "prefetch_hits": 26388,
+    "evictions": 69267,
+    "ttft_ms": 17407.239,
+    "prefill_tokens": 2059,
+    "prefill_tok_s": 16.202,
+    "decode_tokens": 207,
+    "decode_tok_s": 1.634,
+    "wall_ms": 20097.2
+  }
+}

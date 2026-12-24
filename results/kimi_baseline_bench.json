@@ -1,0 +1,82 @@
+{
+  "timestamp": "2026-12-07T06:48:21Z",
+  "name": "kimi_baseline_2rail_cold",
+  "base_url": "http://127.0.0.1:8196",
+  "model": "Kimi-K3.1-Pro",
+  "runs": 6,
+  "decode_samples": [
+    1.103,
+    1.632,
+    1.578,
+    1.456,
+    1.526,
+    1.38
+  ],
+  "prefill_samples": [
+    17.756,
+    17.88,
+    17.974
+  ],
+  "ttft_samples": [
+    26132.6,
+    25951.47,
+    25815.7
+  ],
+  "decode_tok_s": 1.491,
+  "prefill_tok_s": 17.88,
+  "ttft_ms": 25951.47,
+  "mem_peak_gib": 243.812,
+  "max_swap_used_bytes": 181665792,
+  "flags": [],
+  "telemetry": {
+    "world_size": 2,
+    "nodes": [
+      "bottom",
+      "mac-rank1"
+    ],
+    "rdma_rails": [
+      "rdma_en2",
+      "rdma_en13"
+    ],
+    "per_rail_bytes_sent": [
+      3768361168,
+      3768361080
+    ],
+    "per_rail_bytes_recv": [
+      3768361168,
+      3768361080
+    ],
+    "rdma_allreduce_ops": 41850,
+    "rdma_allreduce_ms_total": 41745.15,
+    "precision": "mxfp4_bf16",
+    "model_tensor_bytes": 1561217377280,
+    "model_disk_bytes": 1561293160568,
+    "pooled_ram_bytes": 1099511627776,
+    "non_expert_tensor_bytes": 114761311232,
+    "rank0_expert_partition_bytes": 723228033024,
+    "rank1_expert_partition_bytes": 723228033024,
+    "rank0_dense_ram_bytes": 64930070528,
+    "rank0_expert_ram_bytes": 171787714560,
+    "rank0_expert_ssd_bytes": 551440318464,
+    "rank1_dense_ram_bytes": 64035340288,
+    "rank1_expert_ram_bytes": 171787714560,
+    "rank1_expert_ssd_bytes": 551440318464,
+    "rank0_kv_ram_bytes": 2663972864,
+    "rank1_kv_ram_bytes": 2663972864,
+    "rank0_peak_wired_bytes": 259971792896,
+    "rank1_peak_wired_bytes": 258475769856,
+    "max_swap_used_bytes": 181665792,
+    "expert_hits": 344431,
+    "expert_misses": 349189,
+    "expert_hit_rate": 0.49657,
+    "ssd_bytes_read": 6127311568896,
+    "prefetch_hits": 1908,
+    "evictions": 68851,
+    "ttft_ms": 25814.296,
+    "prefill_tokens": 2059,
+    "prefill_tok_s": 10.587,
+    "decode_tokens": 207,
+    "decode_tok_s": 1.445,
+    "wall_ms": 29792.092
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "cluster": {
+    "nodes": ["bottom", "mac-rank1"],
+    "world_size": 2,
+    "gpu": "2x Apple M5 Ultra (80 GPU cores/node, Metal 4.1 NAX)",
+    "pooled_ram_bytes": 1099511627776,
+    "max_node_wired_gib": 440.0,
+    "max_swap_bytes": 1073741824,
+    "measured_gpu_dram_bw_gbs_per_node": 990.7,
+    "measured_gpu_dram_bw_gbs_cluster": 1981.4,
+    "measured_nax_bf16_tflops_cluster": 128.0,
+    "practical_mfu_tflops_cluster": 64.0,
+    "measured_nvme_read_bw_gbs_per_node": 15.0,
+    "rdma_rails_available": ["rdma_en2", "rdma_en13", "rdma_en3", "rdma_en4"]
+  },
+  "muse_spark_open_816b_a42b_bf16": {
+    "precision": "bfloat16",
+    "model_tensor_bytes": 1644333137920,
+    "active_params_b": 42.4,
+    "tier0_dram_gb_per_rank_per_tok": 25.19,
+    "active_experts_gb_per_rank_per_tok": 24.96,
+    "hypothetical_all_ram_decode_ceiling_tok_s": 19.0,
+    "tiered_decode_ceiling_uniform_h052_tok_s": 1.26,
+    "tiered_decode_ceiling_skewed_h075_tok_s": 2.40,
+    "tiered_decode_ceiling_warm_h085_tok_s": 4.01,
+    "prefill_compute_ceiling_warm_tok_s": 750.0,
+    "prefill_tiered_cold_1k_ceiling_tok_s": 85.0
+  },
+  "kimi_k3_1_pro_mxfp4_bf16": {
+    "precision": "mxfp4_moe_bf16_dense",
+    "model_tensor_bytes": 1561217377280,
+    "tiered_decode_ceiling_skewed_h070_tok_s": 3.80,
+    "prefill_compute_ceiling_warm_tok_s": 520.0
+  }
+}
